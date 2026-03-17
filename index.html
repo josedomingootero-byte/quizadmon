@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz: Proceso Administrativo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Outfit', sans-serif; }
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .correct { border-color: #22c55e; background-color: #f0fdf4; }
+        .incorrect { border-color: #ef4444; background-color: #fef2f2; }
+        .btn-option:disabled { cursor: not-allowed; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex items-center justify-center p-4">
+
+    <div class="max-w-2xl w-full">
+        <!-- Main Card -->
+        <div class="bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100">
+            
+            <!-- Header Status -->
+            <div class="bg-slate-900 p-6 text-white flex justify-between items-center">
+                <div>
+                    <h1 class="text-xl font-bold">Quiz Administrativo</h1>
+                    <p class="text-slate-400 text-xs uppercase tracking-widest font-semibold" id="attempt-info">Intento 1 de 2</p>
+                </div>
+                <div class="text-right">
+                    <span class="text-2xl font-black text-sky-400" id="score-display">0</span>
+                    <span class="text-slate-400 text-sm">/ 12</span>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full bg-slate-200 h-1.5">
+                <div id="progress-bar" class="h-full bg-sky-500 transition-all duration-500" style="width: 0%"></div>
+            </div>
+
+            <!-- Content Area -->
+            <div class="p-8 min-h-[450px] flex flex-col">
+                
+                <!-- View: Intro -->
+                <div id="view-intro" class="fade-in flex flex-col items-center text-center justify-center flex-1">
+                    <div class="w-20 h-20 bg-sky-100 rounded-full flex items-center justify-center mb-6">
+                        <i data-lucide="brain-circuit" class="text-sky-600 w-10 h-10"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold mb-4">¿Listo para el desafío?</h2>
+                    <p class="text-slate-600 mb-8">
+                        Verifica tu comprensión sobre Planeación, Organización, Dirección y Control. Tienes 12 preguntas y 2 oportunidades para mejorar tu puntaje.
+                    </p>
+                    <button onclick="startQuiz()" class="bg-sky-600 hover:bg-sky-700 text-white font-bold py-4 px-10 rounded-2xl transition-all shadow-lg flex items-center gap-2">
+                        Iniciar Intento
+                        <i data-lucide="play" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- View: Quiz -->
+                <div id="view-quiz" class="hidden fade-in space-y-6 flex-1">
+                    <div>
+                        <span id="question-number" class="text-sky-600 font-bold text-sm uppercase">Pregunta 1</span>
+                        <h2 id="question-text" class="text-xl font-bold text-slate-800 mt-2 leading-tight"></h2>
+                    </div>
+
+                    <div id="options-container" class="grid gap-3">
+                        <!-- Options injected here -->
+                    </div>
+
+                    <!-- Feedback Box -->
+                    <div id="feedback-box" class="hidden p-4 rounded-2xl border-2 fade-in">
+                        <div class="flex items-center gap-2 mb-2">
+                            <i id="feedback-icon" class="w-5 h-5"></i>
+                            <span id="feedback-title" class="font-bold"></span>
+                        </div>
+                        <p id="feedback-text" class="text-sm text-slate-600 leading-relaxed mb-3"></p>
+                        <div class="bg-slate-100 p-2 px-3 rounded-lg inline-flex items-center gap-2 text-[11px] font-bold text-slate-500 uppercase tracking-tight">
+                            <i data-lucide="book-open" class="w-3 h-3"></i>
+                            Ref: <span id="feedback-ref"></span>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 flex justify-between items-center">
+                        <button onclick="showHint()" id="hint-btn" class="text-slate-400 hover:text-sky-600 text-sm font-medium flex items-center gap-1 transition-colors">
+                            <i data-lucide="help-circle" class="w-4 h-4"></i> Ver pista
+                        </button>
+                        <button onclick="nextQuestion()" id="next-btn" class="hidden bg-slate-900 text-white font-bold py-3 px-8 rounded-xl hover:bg-slate-800 transition-all">
+                            Siguiente
+                        </button>
+                    </div>
+                </div>
+
+                <!-- View: Result -->
+                <div id="view-result" class="hidden fade-in text-center flex-1 flex flex-col justify-center items-center">
+                    <div id="result-icon-container" class="mb-6"></div>
+                    <h2 id="result-title" class="text-3xl font-bold mb-2">¡Completado!</h2>
+                    <p id="result-msg" class="text-slate-500 mb-8"></p>
+                    
+                    <div class="bg-slate-50 p-6 rounded-3xl border border-slate-100 mb-8 w-full max-w-sm">
+                        <div id="final-score" class="text-5xl font-black text-slate-800 mb-1">0 / 12</div>
+                        <div class="text-slate-400 text-sm font-bold uppercase tracking-widest">Puntaje Final</div>
+                    </div>
+
+                    <button id="retry-btn" onclick="retryQuiz()" class="bg-sky-600 hover:bg-sky-700 text-white font-bold py-4 px-10 rounded-2xl transition-all shadow-lg flex items-center gap-2">
+                        <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                        Intentar de Nuevo
+                    </button>
+                    <p id="no-more-retries" class="hidden text-slate-400 text-sm italic">Has agotado tus 2 intentos.</p>
+                </div>
+
+            </div>
+        </div>
+        
+        <footer class="mt-6 text-center text-slate-400 text-xs">
+            Quiz Formativo • Fundamentos de Administración • v1.0
+        </footer>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                question: "¿En qué etapa se definen los objetivos y se eligen los cursos de acción para alcanzarlos?",
+                hint: "Pregunta clave: ¿Qué se quiere hacer?",
+                ref: "Pantalla 1: Planeación",
+                options: [
+                    { text: "Planeación", correct: true, rationale: "Es el punto de partida donde se diseña el futuro deseado y los medios para llegar a él." },
+                    { text: "Organización", correct: false, rationale: "Esta fase estructura los recursos, no define los objetivos iniciales." },
+                    { text: "Control", correct: false, rationale: "El control mide resultados, no establece planes iniciales." },
+                    { text: "Dirección", correct: false, rationale: "La dirección se enfoca en ejecución y liderazgo." }
+                ]
+            },
+            {
+                question: "Si una empresa está diseñando su organigrama y asignando responsabilidades, ¿en qué etapa se encuentra?",
+                hint: "Se refiere a la creación de una estructura técnica.",
+                ref: "Pantalla 2: Organización",
+                options: [
+                    { text: "Dirección", correct: false, rationale: "La dirección guía personas, pero la estructura se define antes." },
+                    { text: "Organización", correct: true, rationale: "Consiste en coordinar y distribuir el trabajo, recursos y autoridad." },
+                    { text: "Planeación", correct: false, rationale: "La planeación define el 'qué', la organización el 'quién' y 'cómo'." },
+                    { text: "Control", correct: false, rationale: "El control verifica cumplimiento, no diseña la estructura." }
+                ]
+            },
+            {
+                question: "¿Qué elemento es fundamental en Dirección para asegurar que el personal trabaje hacia las metas?",
+                hint: "Tiene que ver con el factor humano.",
+                ref: "Pantalla 3: Dirección",
+                options: [
+                    { text: "Presupuesto", correct: false, rationale: "Es una herramienta de planeación y control financiero." },
+                    { text: "Motivación y Liderazgo", correct: true, rationale: "La dirección implica influir en las personas para que contribuyan con entusiasmo." },
+                    { text: "Definición de estándares", correct: false, rationale: "Esto es el primer paso de la etapa de control." },
+                    { text: "Análisis FODA", correct: false, rationale: "Es una técnica de diagnóstico de la planeación." }
+                ]
+            },
+            {
+                question: "La etapa de Control es considerada el cierre del ciclo porque:",
+                hint: "Relaciona el resultado con las metas iniciales.",
+                ref: "Pantalla 4: Control",
+                options: [
+                    { text: "Permite comparar lo realizado con lo planeado.", correct: true, rationale: "Proporciona retroalimentación que reinicia una nueva planeación." },
+                    { text: "Es donde se despiden empleados.", correct: false, rationale: "El control busca la mejora de procesos, no solo disciplina." },
+                    { text: "Se gasta el presupuesto.", correct: false, rationale: "El uso ocurre en ejecución; el control solo supervisa." },
+                    { text: "Se realiza el marketing.", correct: false, rationale: "El marketing es una función operativa, no una etapa del proceso." }
+                ]
+            },
+            {
+                question: "Un gerente resolviendo conflictos de comunicación entre subordinados está en:",
+                hint: "Ejecución a través del factor humano.",
+                ref: "Pantalla 3: Dirección",
+                options: [
+                    { text: "Planeación", correct: false, rationale: "La planeación es previa a la interacción diaria." },
+                    { text: "Control", correct: false, rationale: "La comunicación activa es propia de la guía de personal." },
+                    { text: "Dirección", correct: true, rationale: "Incluye comunicación, supervisión y resolución de conflictos en tiempo real." },
+                    { text: "Organización", correct: false, rationale: "Establece quién reporta a quién, no gestiona la relación diaria." }
+                ]
+            },
+            {
+                question: "La división del trabajo y la departamentalización son propias de:",
+                hint: "Dar orden y estructura a los recursos.",
+                ref: "Pantalla 2: Organización",
+                options: [
+                    { text: "Organización", correct: true, rationale: "Buscan especializar las funciones y agruparlas para mejorar la eficiencia." },
+                    { text: "Planeación", correct: false, rationale: "Decide metas, no cómo dividir físicamente el trabajo." },
+                    { text: "Control", correct: false, rationale: "Evalúa si fue efectiva, pero no la crea originalmente." },
+                    { text: "Integración", correct: false, rationale: "Se refiere a conseguir recursos; organización a estructurarlos." }
+                ]
+            },
+            {
+                question: "¿Cuál es el primer paso obligatorio para que el Control sea efectivo?",
+                hint: "Necesitas una 'regla' de comparación.",
+                ref: "Pantalla 4: Control",
+                options: [
+                    { text: "Establecer estándares.", correct: true, rationale: "No se puede medir nada si no existe un parámetro previo de comparación." },
+                    { text: "Sancionar responsables.", correct: false, rationale: "La sanción es una medida extrema y no siempre necesaria." },
+                    { text: "Pedir un préstamo.", correct: false, rationale: "Es una actividad de planeación financiera o integración." },
+                    { text: "Cambiar la visión.", correct: false, rationale: "Se cambia en planeación estratégica, no en control." }
+                ]
+            },
+            {
+                question: "Establecer una estrategia para aumentar ventas un 10% el próximo año es:",
+                hint: "Anticipación y preparación para el futuro.",
+                ref: "Pantalla 1: Planeación",
+                options: [
+                    { text: "Control", correct: false, rationale: "El control verificará el resultado, pero la meta se pone antes." },
+                    { text: "Organización", correct: false, rationale: "Decide quién venderá, no define el porcentaje de meta." },
+                    { text: "Planeación", correct: true, rationale: "Determina objetivos cuantitativos y estrategias a futuro." },
+                    { text: "Dirección", correct: false, rationale: "Motiva al equipo, pero no redacta la estrategia inicial." }
+                ]
+            },
+            {
+                question: "¿Qué debe hacer un gerente si detecta una desviación significativa en el Control?",
+                hint: "Función de 'ajuste' del sistema.",
+                ref: "Pantalla 4: Control",
+                options: [
+                    { text: "Acción correctiva.", correct: true, rationale: "La esencia del control es corregir el rumbo para asegurar objetivos." },
+                    { text: "Ignorarla.", correct: false, rationale: "Ignorar desviaciones pone en riesgo el éxito organizacional." },
+                    { text: "Volver a Organización.", correct: false, rationale: "Puede ser un problema de planeación o dirección también." },
+                    { text: "Cerrar la empresa.", correct: false, rationale: "Las desviaciones son normales y se deben solucionar gestionando." }
+                ]
+            },
+            {
+                question: "La toma de decisiones es una actividad que se presenta:",
+                hint: "El administrador elige caminos constantemente.",
+                ref: "Introducción al Proceso",
+                options: [
+                    { text: "Solo en Planeación.", correct: false, rationale: "Es vital ahí, pero se toman decisiones en todas las etapas." },
+                    { text: "Solo en crisis.", correct: false, rationale: "Es una actividad constante y cotidiana del administrador." },
+                    { text: "En todas las etapas.", correct: true, rationale: "Se decide al planear, organizar, dirigir y corregir errores." },
+                    { text: "Solo en Dirección.", correct: false, rationale: "Es muy visible ahí, pero planear también requiere elegir." }
+                ]
+            },
+            {
+                question: "Un supervisor explicando cómo usar una nueva maquinaria está realizando:",
+                hint: "Influencia directa sobre subordinados.",
+                ref: "Pantalla 3: Dirección",
+                options: [
+                    { text: "Dirección", correct: true, rationale: "La instrucción, guía y capacitación son claves para dirigir la ejecución." },
+                    { text: "Control", correct: false, rationale: "El control evaluará el uso después de la instrucción." },
+                    { text: "Planeación", correct: false, rationale: "La planeación decidió comprarla, no explica cómo usarla." },
+                    { text: "Organización", correct: false, rationale: "Asignó al operario a la máquina, pero la instrucción es dirección." }
+                ]
+            },
+            {
+                question: "El proceso administrativo se describe como 'cíclico' porque:",
+                hint: "El final de una etapa alimenta el inicio de otra.",
+                ref: "Pantalla 5: El Ciclo Administrativo",
+                options: [
+                    { text: "Nunca se termina.", correct: false, rationale: "Cíclico se refiere a la secuencia lógica de funciones." },
+                    { text: "El control base para nueva planeación.", correct: true, rationale: "La información final permite ajustar planes del siguiente periodo." },
+                    { text: "Siempre se contrata gente.", correct: false, rationale: "Contratación es integración, no define el ciclo." },
+                    { text: "Se repite al cambiar gerente.", correct: false, rationale: "El proceso debe seguir sin importar la persona de turno." }
+                ]
+            }
+        ];
+
+        let state = {
+            currentIdx: 0,
+            score: 0,
+            attempts: 0,
+            maxAttempts: 2,
+            isAnswered: false
+        };
+
+        function startQuiz() {
+            state.attempts++;
+            state.currentIdx = 0;
+            state.score = 0;
+            state.isAnswered = false;
+            
+            document.getElementById('attempt-info').textContent = `Intento ${state.attempts} de ${state.maxAttempts}`;
+            updateProgress();
+            showView('view-quiz');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = questions[state.currentIdx];
+            state.isAnswered = false;
+            
+            document.getElementById('question-number').textContent = `Pregunta ${state.currentIdx + 1} de 12`;
+            document.getElementById('question-text').textContent = q.question;
+            document.getElementById('score-display').textContent = state.score;
+            document.getElementById('feedback-box').classList.add('hidden');
+            document.getElementById('next-btn').classList.add('hidden');
+            document.getElementById('hint-btn').classList.remove('hidden');
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "btn-option w-full text-left p-4 rounded-xl border-2 border-slate-100 hover:border-sky-200 hover:bg-sky-50 transition-all font-medium text-slate-700 flex justify-between items-center group";
+                btn.innerHTML = `<span>${opt.text}</span> <i data-lucide="circle" class="w-4 h-4 text-slate-200 group-hover:text-sky-300"></i>`;
+                btn.onclick = () => selectOption(idx, btn);
+                container.appendChild(btn);
+            });
+            lucide.createIcons();
+        }
+
+        function selectOption(idx, btn) {
+            if (state.isAnswered) return;
+            state.isAnswered = true;
+            
+            const q = questions[state.currentIdx];
+            const opt = q.options[idx];
+            const allBtns = document.querySelectorAll('.btn-option');
+            
+            allBtns.forEach(b => b.disabled = true);
+            
+            if (opt.correct) {
+                state.score++;
+                btn.classList.add('correct');
+                btn.querySelector('i').setAttribute('data-lucide', 'check-circle-2');
+                btn.querySelector('i').classList.replace('text-slate-200', 'text-green-500');
+                showFeedback(true, opt.rationale, q.ref);
+            } else {
+                btn.classList.add('incorrect');
+                btn.querySelector('i').setAttribute('data-lucide', 'x-circle');
+                btn.querySelector('i').classList.replace('text-slate-200', 'text-red-500');
+                
+                // Highlight correct one
+                const correctIdx = q.options.findIndex(o => o.correct);
+                allBtns[correctIdx].classList.add('correct');
+                
+                showFeedback(false, opt.rationale, q.ref);
+            }
+            
+            document.getElementById('score-display').textContent = state.score;
+            document.getElementById('next-btn').classList.remove('hidden');
+            document.getElementById('hint-btn').classList.add('hidden');
+            lucide.createIcons();
+        }
+
+        function showFeedback(isCorrect, text, reference) {
+            const box = document.getElementById('feedback-box');
+            const title = document.getElementById('feedback-title');
+            const icon = document.getElementById('feedback-icon');
+            const txt = document.getElementById('feedback-text');
+            const ref = document.getElementById('feedback-ref');
+            
+            box.className = isCorrect ? "p-4 rounded-2xl border-2 fade-in correct" : "p-4 rounded-2xl border-2 fade-in incorrect";
+            title.textContent = isCorrect ? "¡Excelente!" : "Incorrecto";
+            title.className = isCorrect ? "font-bold text-green-700" : "font-bold text-red-700";
+            icon.setAttribute('data-lucide', isCorrect ? "thumbs-up" : "alert-triangle");
+            icon.className = isCorrect ? "w-5 h-5 text-green-600" : "w-5 h-5 text-red-600";
+            txt.textContent = text;
+            ref.textContent = reference;
+            
+            box.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function showHint() {
+            const q = questions[state.currentIdx];
+            const hintBtn = document.getElementById('hint-btn');
+            hintBtn.innerHTML = `<i data-lucide="lightbulb" class="w-4 h-4"></i> ${q.hint}`;
+            hintBtn.classList.replace('text-slate-400', 'text-amber-500');
+            lucide.createIcons();
+        }
+
+        function nextQuestion() {
+            state.currentIdx++;
+            if (state.currentIdx < questions.length) {
+                updateProgress();
+                renderQuestion();
+            } else {
+                updateProgress();
+                showFinal();
+            }
+        }
+
+        function updateProgress() {
+            const pct = (state.currentIdx / questions.length) * 100;
+            document.getElementById('progress-bar').style.width = pct + '%';
+        }
+
+        function showFinal() {
+            showView('view-result');
+            const finalScoreEl = document.getElementById('final-score');
+            finalScoreEl.textContent = `${state.score} / 12`;
+            
+            const iconContainer = document.getElementById('result-icon-container');
+            const titleEl = document.getElementById('result-title');
+            const msgEl = document.getElementById('result-msg');
+            
+            if (state.score >= 10) {
+                iconContainer.innerHTML = '<i data-lucide="trophy" class="w-16 h-16 text-amber-500"></i>';
+                titleEl.textContent = "¡Maestro de la Gestión!";
+                msgEl.textContent = "Dominas las etapas del proceso administrativo con gran precisión.";
+            } else if (state.score >= 7) {
+                iconContainer.innerHTML = '<i data-lucide="medal" class="w-16 h-16 text-sky-500"></i>';
+                titleEl.textContent = "Buen Trabajo";
+                msgEl.textContent = "Tienes bases sólidas, pero aún puedes pulir algunos conceptos.";
+            } else {
+                iconContainer.innerHTML = '<i data-lucide="book" class="w-16 h-16 text-slate-400"></i>';
+                titleEl.textContent = "Sigue Estudiando";
+                msgEl.textContent = "Te recomendamos revisar las pantallas de retroalimentación.";
+            }
+
+            if (state.attempts >= state.maxAttempts) {
+                document.getElementById('retry-btn').classList.add('hidden');
+                document.getElementById('no-more-retries').classList.remove('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        function retryQuiz() {
+            startQuiz();
+        }
+
+        function showView(viewId) {
+            ['view-intro', 'view-quiz', 'view-result'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(viewId).classList.remove('hidden');
+        }
+
+        window.onload = () => {
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
